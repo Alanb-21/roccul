@@ -1,4 +1,4 @@
-import { CalendarClock, FileSpreadsheet, Mail, MessageSquare, TrendingDown, Truck, type LucideIcon } from 'lucide-react'
+import { CalendarClock, FileSpreadsheet, HardHat, Mail, MessageSquare, ShieldAlert, TrendingDown, Truck, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader, SectionTitle } from '@/components/app/bits'
 import { Badge } from '@/components/ui/badge'
@@ -17,6 +17,8 @@ const KIND: Record<AlertKind, { icon: LucideIcon; tone: 'bad' | 'warn' }> = {
   margin: { icon: TrendingDown, tone: 'bad' },
   hire: { icon: Truck, tone: 'warn' },
   'stale-pl': { icon: FileSpreadsheet, tone: 'warn' },
+  docs: { icon: ShieldAlert, tone: 'bad' },
+  rams: { icon: HardHat, tone: 'warn' },
 }
 
 export function Alerts() {
@@ -37,10 +39,10 @@ export function Alerts() {
               {feed.map((a) => {
                 const k = KIND[a.kind]
                 const Channel = a.channel === 'Email' ? Mail : MessageSquare
-                const to = a.kind === 'margin' || a.kind === 'stale-pl' ? '?tab=commercial' : a.kind === 'hire' && persona.role !== 'site' ? '?tab=hire' : ''
+                const to = a.kind === 'margin' || a.kind === 'stale-pl' ? '?tab=commercial' : a.kind === 'hire' && persona.role !== 'site' ? '?tab=hire' : a.kind === 'rams' ? '?tab=safety' : ''
                 return (
                   <li key={a.id}>
-                    <Link to={`/jobs/${a.jobId}${to}`} className="group flex gap-3.5 px-5 py-4 transition-colors hover:bg-[#f8f8fa]">
+                    <Link to={a.kind === 'docs' ? '/subcontractors' : `/jobs/${a.jobId}${to}`} className="group flex gap-3.5 px-5 py-4 transition-colors hover:bg-[#f8f8fa]">
                       <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', k.tone === 'bad' ? 'bg-bad-tint text-bad' : 'bg-warn-tint text-warn')}>
                         <k.icon className="size-[18px]" />
                       </span>

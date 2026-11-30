@@ -90,7 +90,7 @@ export interface HireItem {
   weeklyRate: number
 }
 
-export type Role = 'director' | 'qs' | 'site'
+export type Role = 'director' | 'qs' | 'site' | 'hs' | 'office'
 
 export interface Persona {
   role: Role
@@ -100,7 +100,7 @@ export interface Persona {
   jobs?: string[]
 }
 
-export type AlertKind = 'behind' | 'stale-programme' | 'margin' | 'hire' | 'stale-pl'
+export type AlertKind = 'behind' | 'stale-programme' | 'margin' | 'hire' | 'stale-pl' | 'docs' | 'rams'
 
 export interface AlertItem {
   id: string

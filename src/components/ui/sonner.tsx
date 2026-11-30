@@ -3,7 +3,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner'
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
-      position="bottom-right"
+      position="top-center"
       toastOptions={{
         classNames: {
           toast: '!rounded-2xl !border !border-border !bg-background !text-foreground !font-sans !shadow-md',

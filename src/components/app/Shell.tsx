@@ -1,4 +1,6 @@
-import { Bell, Calculator, Check, ChevronDown, Database, HardHat, LayoutGrid, Truck, type LucideIcon } from 'lucide-react'
+import { Award, Bell, Building2, Calculator, Check, ChevronDown, ClipboardCheck, Database, HardHat, Inbox, LayoutGrid, MoreHorizontal, Trophy, Truck, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { alertFeed } from '@/data/alerts'
@@ -18,14 +20,33 @@ interface NavItem {
 }
 
 function navFor(role: Role): NavItem[] {
-  const overview: NavItem = { to: '/', label: 'Overview', short: 'Overview', icon: LayoutGrid, end: true }
-  const commercial: NavItem = { to: '/commercial', label: 'Commercial', short: 'Commercial', icon: Calculator }
-  const hire: NavItem = { to: '/hire', label: 'Hire watch', short: 'Hire', icon: Truck }
-  const alerts: NavItem = { to: '/alerts', label: 'Alerts', short: 'Alerts', icon: Bell }
-  const sources: NavItem = { to: '/sources', label: 'Data sources', short: 'Sources', icon: Database }
-  if (role === 'site') return [{ to: '/jobs/ifsc', label: 'My job', short: 'My job', icon: HardHat }, hire, alerts]
-  if (role === 'qs') return [commercial, overview, hire, alerts, sources]
-  return [overview, commercial, hire, alerts, sources]
+  const n = {
+    today: { to: '/today', label: 'Today', short: 'Today', icon: Inbox },
+    overview: { to: '/overview', label: 'Overview', short: 'Overview', icon: LayoutGrid },
+    commercial: { to: '/commercial', label: 'Commercial', short: 'Commercial', icon: Calculator },
+    payments: { to: '/payments', label: 'Payments', short: 'Payments', icon: Wallet },
+    tenders: { to: '/tenders', label: 'Tenders', short: 'Tenders', icon: Trophy },
+    safety: { to: '/safety', label: 'Safety', short: 'Safety', icon: HardHat },
+    quality: { to: '/quality', label: 'Quality and environment', short: 'Quality', icon: ClipboardCheck },
+    subs: { to: '/subcontractors', label: 'Subcontractors', short: 'Subbies', icon: Users },
+    company: { to: '/company', label: 'Company compliance', short: 'Company', icon: Award },
+    hire: { to: '/hire', label: 'Hire watch', short: 'Hire', icon: Truck },
+    alerts: { to: '/alerts', label: 'Alerts', short: 'Alerts', icon: Bell },
+    sources: { to: '/sources', label: 'Data sources', short: 'Sources', icon: Database },
+    myjob: { to: '/jobs/ifsc', label: 'My job', short: 'My job', icon: Building2 },
+  } satisfies Record<string, NavItem>
+  switch (role) {
+    case 'director':
+      return [n.today, n.overview, n.commercial, n.tenders, n.safety, n.subs, n.hire, n.alerts, n.sources]
+    case 'qs':
+      return [n.today, n.commercial, n.tenders, n.subs, n.hire, n.alerts, n.sources]
+    case 'site':
+      return [n.today, n.myjob, n.hire, n.alerts]
+    case 'hs':
+      return [n.today, n.safety, n.quality, n.subs, n.company, n.alerts]
+    case 'office':
+      return [n.today, n.payments, n.subs, n.company, n.hire, n.alerts]
+  }
 }
 
 export function useUnread() {
@@ -37,7 +58,7 @@ function Sidebar() {
   const { persona } = useDemo()
   const unread = useUnread()
   const items = navFor(persona.role)
-  const list = persona.role === 'site' ? [] : persona.role === 'qs' ? jobs.filter((j) => persona.jobs?.includes(j.id)) : jobs
+  const list = persona.role === 'site' || persona.role === 'office' ? [] : persona.role === 'qs' ? jobs.filter((j) => persona.jobs?.includes(j.id)) : jobs
   return (
     <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col bg-background lg:flex">
       <NavLink to={homeFor(persona.role)} className="flex h-[72px] shrink-0 items-center px-6" aria-label="Roccul home">
@@ -125,23 +146,61 @@ function RoleSwitcher() {
 function BottomTabs() {
   const { persona } = useDemo()
   const unread = useUnread()
+  const [more, setMore] = useState(false)
+  const all = navFor(persona.role)
+  const main = all.length > 5 ? all.slice(0, 4) : all
+  const rest = all.length > 5 ? all.slice(4) : []
+  const tab = (n: NavItem, onClick?: () => void) => (
+    <NavLink
+      key={n.to}
+      to={n.to}
+      end={n.end}
+      onClick={onClick}
+      className={({ isActive }) => cn('relative flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold transition-colors', isActive ? 'text-primary' : 'text-muted-foreground')}
+    >
+      <n.icon className="size-[22px]" />
+      {n.short}
+      {n.to === '/alerts' && unread > 0 && <span className="tnum absolute left-1/2 top-0 ml-2 grid h-4 min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] font-bold text-white">{unread}</span>}
+    </NavLink>
+  )
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background pt-1.5 lg:hidden">
-      {navFor(persona.role).map((n) => (
-        <NavLink
-          key={n.to}
-          to={n.to}
-          end={n.end}
-          className={({ isActive }) => cn('relative flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold transition-colors', isActive ? 'text-primary' : 'text-muted-foreground')}
-        >
-          <n.icon className="size-[22px]" />
-          {n.short}
-          {n.to === '/alerts' && unread > 0 && (
-            <span className="tnum absolute left-1/2 top-0 ml-2 grid h-4 min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] font-bold text-white">{unread}</span>
+    <>
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background pt-1.5 lg:hidden">
+        {main.map((n) => tab(n))}
+        {rest.length > 0 && (
+          <button onClick={() => setMore(true)} className="flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-semibold text-muted-foreground">
+            <MoreHorizontal className="size-[22px]" />
+            More
+          </button>
+        )}
+      </nav>
+      <Dialog open={more} onOpenChange={setMore}>
+        <DialogContent aria-describedby={undefined} className="pb-8">
+          <DialogTitle className="mb-3">More</DialogTitle>
+          <div className="space-y-1">
+            {rest.map((n) => (
+              <NavLink key={n.to} to={n.to} onClick={() => setMore(false)} className={({ isActive }) => cn('flex h-12 items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold', isActive ? 'bg-primary-tint text-primary' : 'hover:bg-muted')}>
+                <n.icon className="size-5" />
+                {n.label}
+              </NavLink>
+            ))}
+          </div>
+          {persona.role !== 'site' && persona.role !== 'office' && (
+            <>
+              <div className="mb-1.5 mt-5 text-[12px] font-semibold text-muted-foreground">Live jobs</div>
+              <div className="space-y-0.5">
+                {(persona.role === 'qs' ? jobs.filter((j) => persona.jobs?.includes(j.id)) : jobs).map((j) => (
+                  <NavLink key={j.id} to={`/jobs/${j.id}`} onClick={() => setMore(false)} className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 hover:bg-muted">
+                    <span className={cn('size-2 rounded-full', flag(j) === 'Behind' ? 'bg-bad' : flag(j) === 'At risk' ? 'bg-warn' : 'bg-ok')} />
+                    <span className="text-[14px] font-semibold">{j.name}</span>
+                  </NavLink>
+                ))}
+              </div>
+            </>
           )}
-        </NavLink>
-      ))}
-    </nav>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

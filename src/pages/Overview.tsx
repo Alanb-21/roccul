@@ -74,7 +74,7 @@ export function needsAttention() {
       id: 'leeds',
       icon: Coins,
       tone: 'warn' as const,
-      title: 'Leeds HQ refurbishment',
+      title: 'Newcastle office refurbishment',
       text: `Programme not updated in Procore for ${leeds.programmeUpdatedDaysAgo} days, and forecast margin at ${pct(margin(leeds))} after the reception joinery rework.`,
       to: '/jobs/leeds',
     },
@@ -214,7 +214,7 @@ export function Overview() {
           tone="bad"
           label="Jobs behind programme"
           value={`${p.behind.length} of ${jobs.length}`}
-          detail="IFSC 6 days, Manchester 3 days, Leeds 1 day. IFSC picked up from the daily log, not the programme."
+          detail="IFSC 6 days, Manchester 3 days, Newcastle 1 day. IFSC picked up from the daily log, not the programme."
           fresh={<Fresh source="Procore" hoursAgo={0.2} />}
         />
         <StatCard

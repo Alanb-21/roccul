@@ -1,5 +1,7 @@
 import { ChevronRight, FileSpreadsheet, Percent, Wallet } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SubPaymentsList, ValuationsList, VariationsList } from './Finance'
 import { Fresh, PageHeader, SectionTitle, StatCard } from '@/components/app/bits'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -14,6 +16,8 @@ const COLS = 'xl:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(100px,1fr))_minm
 
 export function Commercial() {
   const { persona } = useDemo()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') ?? 'jobs'
   const mine = persona.role === 'qs' ? jobs.filter((j) => persona.jobs?.includes(j.id)) : jobs
   const p = portfolio(mine)
   const stale = mine.filter((j) => j.plUpdatedDaysAgo > 28)
@@ -39,7 +43,14 @@ export function Commercial() {
       </div>
       {hasUK && <p className="mt-2.5 px-1 text-[12px] text-muted-foreground">Totals in euro. UK jobs converted at approximately £1 = €{GBP_TO_EUR.toFixed(2)}.</p>}
 
-      <section className="mt-9">
+      <Tabs value={tab} onValueChange={(t) => setParams(t === 'jobs' ? {} : { tab: t }, { replace: true })} className="mt-7">
+        <TabsList>
+          <TabsTrigger value="jobs">Jobs</TabsTrigger>
+          <TabsTrigger value="valuations">Valuations</TabsTrigger>
+          <TabsTrigger value="variations">Variations</TabsTrigger>
+          <TabsTrigger value="payments">Subcontractor payments</TabsTrigger>
+        </TabsList>
+        <TabsContent value="jobs">
         <SectionTitle aside={<span className="text-[13px] text-muted-foreground">Open a job for cost by trade</span>}>{persona.role === 'qs' ? 'Your jobs' : 'Live jobs'}</SectionTitle>
         <Card className="overflow-hidden">
           <div className={cn('hidden gap-4 border-b border-border px-5 py-3 text-[12px] font-semibold text-muted-foreground xl:grid', COLS)}>
@@ -98,7 +109,17 @@ export function Commercial() {
             })}
           </ul>
         </Card>
-      </section>
+      </TabsContent>
+        <TabsContent value="valuations">
+          <ValuationsList />
+        </TabsContent>
+        <TabsContent value="variations">
+          <VariationsList />
+        </TabsContent>
+        <TabsContent value="payments">
+          <SubPaymentsList />
+        </TabsContent>
+      </Tabs>
     </>
   )
 }

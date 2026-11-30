@@ -12,6 +12,8 @@ import { flag, margin, revenue } from '@/lib/calc'
 import { cn } from '@/lib/utils'
 import { useDemo } from '@/state'
 import { HireList } from './Hire'
+import { DocumentsTab, HandoverTab, SafetyTab, SiteTab, SnagsTab } from './JobTabs'
+import { contractForm, sqft } from '@/data/money'
 import { MarginCell, PlFresh, ProgrammeFresh } from './Overview'
 
 function Timeline({ j }: { j: JobT }) {
@@ -252,37 +254,6 @@ function CommercialTab({ j }: { j: JobT }) {
   )
 }
 
-function SubbiesTab({ j }: { j: JobT }) {
-  const total = j.subcontractors.reduce((s, x) => s + x.onSite, 0)
-  const max = Math.max(...j.subcontractors.map((s) => s.onSite))
-  return (
-    <Card className="p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[16px] font-semibold">
-          <span className="tnum">{total}</span> people on site today from {j.subcontractors.length} subcontractors
-        </h3>
-        <Fresh source="Procore daily log" hoursAgo={j.lastLogHoursAgo} />
-      </div>
-      <ul className="mt-4 space-y-3">
-        {[...j.subcontractors]
-          .sort((a, b) => b.onSite - a.onSite)
-          .map((s) => (
-            <li key={s.company} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5">
-              <div className="min-w-0">
-                <span className="text-[14px] font-semibold">{s.company}</span>
-                <span className="ml-2 text-[13px] text-muted-foreground">{s.trade}</span>
-              </div>
-              <span className="tnum text-[15px] font-bold">{s.onSite}</span>
-              <div className="col-span-2 h-1.5 rounded-full bg-[#eef0f2]">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${(s.onSite / max) * 100}%` }} />
-              </div>
-            </li>
-          ))}
-      </ul>
-    </Card>
-  )
-}
-
 export function Job() {
   const { id = 'ifsc' } = useParams()
   const [params, setParams] = useSearchParams()
@@ -292,13 +263,24 @@ export function Job() {
     return (
       <div className="py-20 text-center">
         <p className="text-muted-foreground">That job is not in this list.</p>
-        <Link to="/" className="mt-3 inline-block font-semibold text-primary">
+        <Link to="/today" className="mt-3 inline-block font-semibold text-primary">
           Back to all live jobs
         </Link>
       </div>
     )
   const isSite = persona.role === 'site'
-  const tabs = isSite ? ['programme', 'subcontractors'] : ['programme', 'commercial', 'hire', 'subcontractors']
+  const showCommercial = persona.role === 'director' || persona.role === 'qs' || persona.role === 'office'
+  const TAB_LABELS: [string, string][] = [
+    ['programme', 'Programme'],
+    ...(showCommercial ? [['commercial', 'Commercial'] as [string, string]] : []),
+    ['site', 'Site'],
+    ['safety', 'Safety'],
+    ['snags', 'Snags'],
+    ['handover', 'Handover'],
+    ['documents', 'Documents'],
+    ...(!isSite ? [['hire', `Hire (${hireItems.filter((h) => h.jobId === j.id).length})`] as [string, string]] : []),
+  ]
+  const tabs = TAB_LABELS.map(([k]) => k)
   const tab = tabs.includes(params.get('tab') ?? '') ? params.get('tab')! : 'programme'
   const items = hireItems.filter((h) => h.jobId === j.id)
   const headcount = j.subcontractors.reduce((s, x) => s + x.onSite, 0)
@@ -307,8 +289,8 @@ export function Job() {
   return (
     <>
       {!isSite && (
-        <Link to={persona.role === 'qs' ? '/commercial' : '/'} className="mb-4 inline-flex items-center gap-1.5 rounded-full py-1 text-[13.5px] font-semibold text-muted-foreground transition-colors hover:text-primary">
-          <ArrowLeft className="size-4" /> {persona.role === 'qs' ? 'Commercial' : 'All live jobs'}
+        <Link to={persona.role === 'qs' ? '/commercial' : persona.role === 'director' ? '/overview' : '/today'} className="mb-4 inline-flex items-center gap-1.5 rounded-full py-1 text-[13.5px] font-semibold text-muted-foreground transition-colors hover:text-primary">
+          <ArrowLeft className="size-4" /> {persona.role === 'qs' ? 'Commercial' : persona.role === 'director' ? 'All live jobs' : 'Today'}
         </Link>
       )}
       <Card className="mb-4 p-5 sm:p-6">
@@ -316,7 +298,9 @@ export function Job() {
           <div className="min-w-0">
             {isSite && <div className="mb-1 text-[13px] font-medium text-muted-foreground">Your job</div>}
             <h1 className="text-[24px] font-bold leading-tight tracking-tight sm:text-[30px]">{j.name}</h1>
-            <p className="mt-1 text-[14px] text-muted-foreground">{j.location}</p>
+            <p className="mt-1 text-[14px] text-muted-foreground">
+              {j.location}. {contractForm[j.id]}, {sqft[j.id].toLocaleString('en-IE')} sq ft.
+            </p>
           </div>
           <FlagBadge flag={flag(j)} />
         </div>
@@ -359,7 +343,7 @@ export function Job() {
           detail={j.varianceSource === 'daily log' ? 'Procore programme still shows on time' : undefined}
           fresh={<ProgrammeFresh j={j} />}
         />
-        {isSite ? (
+        {!showCommercial ? (
           <StatCard icon={Truck} tone="warn" label="Hire past off-hire" value={items.filter((h) => h.startedDaysAgo > h.plannedDays).length} detail={`${items.length} items on hire`} fresh={<Fresh source="Hire records" hoursAgo={3} />} />
         ) : (
           <StatCard icon={margin(j) < 8 ? TrendingDown : Percent} tone={margin(j) < 8 ? 'bad' : undefined} label="Forecast margin" value={<MarginCell j={j} className="text-[24px] font-bold" />} fresh={<PlFresh j={j} />} />
@@ -369,27 +353,40 @@ export function Job() {
 
       <Tabs value={tab} onValueChange={(t) => setParams(t === 'programme' ? {} : { tab: t }, { replace: true })} className="mt-7">
         <TabsList>
-          <TabsTrigger value="programme">Programme</TabsTrigger>
-          {!isSite && <TabsTrigger value="commercial">Commercial</TabsTrigger>}
-          {!isSite && <TabsTrigger value="hire">Hire ({items.length})</TabsTrigger>}
-          <TabsTrigger value="subcontractors">On site</TabsTrigger>
+          {TAB_LABELS.map(([k, label]) => (
+            <TabsTrigger key={k} value={k}>
+              {label}
+            </TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="programme">
           <ProgrammeTab j={j} />
         </TabsContent>
-        {!isSite && (
+        {showCommercial && (
           <TabsContent value="commercial">
             <CommercialTab j={j} />
           </TabsContent>
         )}
+        <TabsContent value="site">
+          <SiteTab j={j} />
+        </TabsContent>
+        <TabsContent value="safety">
+          <SafetyTab j={j} />
+        </TabsContent>
+        <TabsContent value="snags">
+          <SnagsTab j={j} />
+        </TabsContent>
+        <TabsContent value="handover">
+          <HandoverTab j={j} />
+        </TabsContent>
+        <TabsContent value="documents">
+          <DocumentsTab j={j} />
+        </TabsContent>
         {!isSite && (
           <TabsContent value="hire">
             <HireList items={items} showJob={false} />
           </TabsContent>
         )}
-        <TabsContent value="subcontractors">
-          <SubbiesTab j={j} />
-        </TabsContent>
       </Tabs>
 
       {isSite && (

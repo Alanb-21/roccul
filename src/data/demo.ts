@@ -8,10 +8,12 @@ export const NOW = new Date()
 export const personas: Persona[] = [
   { role: 'director', name: 'John McCormack', title: 'Director of Construction', initials: 'JM' },
   { role: 'qs', name: 'Aoife', title: 'Quantity Surveyor, Dublin jobs', initials: 'A', jobs: ['ifsc', 'sandyford', 'gcd', 'cherrywood', 'ballsbridge'] },
-  { role: 'site', name: 'Ciaran', title: 'Site Manager, IFSC office fit-out', initials: 'C', jobs: ['ifsc'] },
+  { role: 'site', name: 'Kevin', title: 'Site Manager, IFSC office fit-out', initials: 'K', jobs: ['ifsc'] },
+  { role: 'hs', name: 'Siobhan', title: 'EHSQ Manager', initials: 'S' },
+  { role: 'office', name: 'Laura', title: 'Financial Controller', initials: 'L' },
 ]
 
-export const roleLabel = { director: 'Director', qs: 'QS', site: 'Site manager' } as const
+export const roleLabel = { director: 'Director', qs: 'QS', site: 'Site manager', hs: 'EHSQ manager', office: 'Financial controller' } as const
 
 export const toEur = (v: number, c: Currency) => (c === 'GBP' ? v * GBP_TO_EUR : v)
 
@@ -26,6 +28,16 @@ export function fmtDate(d: Date, withYear = false) {
 }
 
 export const dateAgo = (days: number, withYear = false) => fmtDate(daysAgoDate(days), withYear)
+/** A date this many days from today. */
+export const dateIn = (days: number, withYear = false) => fmtDate(daysAgoDate(-days), withYear)
+
+export function relDay(daysFromNow: number) {
+  if (daysFromNow === 0) return 'today'
+  if (daysFromNow === 1) return 'tomorrow'
+  if (daysFromNow === -1) return 'yesterday'
+  if (daysFromNow < 0) return `${-daysFromNow} days ago`
+  return `in ${daysFromNow} days`
+}
 
 export function money(v: number, c: Currency = 'EUR', compact = false) {
   const sym = c === 'GBP' ? '£' : '€'
