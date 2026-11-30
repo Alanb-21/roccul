@@ -1,7 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Shell } from '@/components/app/Shell'
 import { Toaster } from '@/components/ui/sonner'
-import { TooltipProvider } from '@/components/ui/tooltip'
 import { Alerts } from '@/pages/Alerts'
 import { Commercial } from '@/pages/Commercial'
 import { Hire } from '@/pages/Hire'
@@ -13,7 +12,6 @@ import { DemoProvider } from '@/state'
 export default function App() {
   return (
     <DemoProvider>
-      <TooltipProvider delayDuration={400}>
         <BrowserRouter>
           <Routes>
             <Route element={<Shell />}>
@@ -28,7 +26,6 @@ export default function App() {
           </Routes>
         </BrowserRouter>
         <Toaster />
-      </TooltipProvider>
     </DemoProvider>
   )
 }

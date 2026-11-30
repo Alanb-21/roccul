@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { PageHeader } from '@/components/app/bits'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -11,32 +11,31 @@ export function Sources() {
     <>
       <PageHeader
         title="Data sources"
-        lede="Roccul keeps the tools it uses today. The system reads from them and sends alerts out through them. Nothing is re-keyed, and every figure shows which source it came from and how old it is."
+        lede="Roccul keeps the tools it uses today. Figures are read from them and alerts go out through them, so nothing is typed in twice."
       />
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
         {sources.map((s) => (
-          <Card key={s.id} className={cn('flex flex-col', !s.connected && 'border-dashed bg-muted/40')}>
-            <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-              <div>
+          <Card key={s.id} className={cn('flex flex-col p-5', !s.connected && 'bg-transparent shadow-none ring-1 ring-border ring-inset')}>
+            <div className="flex items-start gap-3">
+              <span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl text-[15px] font-bold', s.connected ? 'bg-primary-tint text-primary' : 'bg-muted text-muted-foreground')}>
+                {s.name.slice(0, 1)}
+              </span>
+              <div className="min-w-0 flex-1">
                 <div className="text-[16px] font-semibold">{s.name}</div>
                 <div className="text-[13px] text-muted-foreground">{s.reads}</div>
               </div>
               {s.connected ? (
-                <Badge variant="ok" className="gap-1">
-                  <CheckCircle2 className="size-3" /> Connected
+                <Badge variant="ok">
+                  <Check className="size-3" /> Connected
                 </Badge>
               ) : (
-                <Badge variant="outline" className="gap-1 text-muted-foreground">
-                  <CircleDashed className="size-3" /> Not connected
-                </Badge>
+                <Badge variant="neutral">Not connected</Badge>
               )}
             </div>
-            <div className="flex flex-1 flex-col gap-2 px-5 py-4 text-[13.5px]">
-              <p className="leading-relaxed">{s.detail}</p>
-              <div className="mt-auto pt-2 text-[12.5px] text-muted-foreground">
-                {s.how}
-                {s.syncedHoursAgo !== undefined && <>. Last read {ageLabel(s.syncedHoursAgo)}.</>}
-              </div>
+            <p className="mt-4 text-[14px] leading-relaxed">{s.detail}</p>
+            <div className="mt-auto pt-4 text-[12.5px] text-muted-foreground">
+              {s.how}
+              {s.syncedHoursAgo !== undefined && <>. Last read {ageLabel(s.syncedHoursAgo)}.</>}
             </div>
           </Card>
         ))}

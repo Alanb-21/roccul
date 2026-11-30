@@ -6,7 +6,7 @@ function Toaster(props: ToasterProps) {
       position="bottom-right"
       toastOptions={{
         classNames: {
-          toast: '!rounded-sm !border !border-border !bg-background !text-foreground !font-sans !shadow-md',
+          toast: '!rounded-2xl !border !border-border !bg-background !text-foreground !font-sans !shadow-md',
           description: '!text-muted-foreground',
         },
       }}
