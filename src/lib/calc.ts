@@ -1,65 +1,48 @@
-import { GBP_TO_EUR } from '../data/seed'
-import type { Booking, Project, Resource, Variation } from '../data/types'
+import { NOW, toEur } from '@/data/demo'
+import { hireItems } from '@/data/hire'
+import { jobById, jobs } from '@/data/jobs'
+import type { HireItem, Job } from '@/data/types'
 
-export const toEur = (v: number, p: Pick<Project, 'currency'>) => (p.currency === 'GBP' ? v * GBP_TO_EUR : v)
+export const revenue = (j: Job) => j.contractValue + j.approvedVariations
+export const margin = (j: Job) => ((revenue(j) - j.forecastFinalCost) / revenue(j)) * 100
 
-export interface CostPos {
-  revenue: number
-  forecast: number
-  margin: number
-  marginValue: number
-  unpricedCost: number
-  unpricedCount: number
-  approved: number
-  pending: number
-  costToComplete: number
+export type Flag = 'Behind' | 'At risk' | 'On track'
+export function flag(j: Job): Flag {
+  if (j.daysVariance <= -5) return 'Behind'
+  if (j.daysVariance < 0 || margin(j) < 8) return 'At risk'
+  return 'On track'
 }
 
-export function costPosition(p: Project, vars: Variation[], plantSaving = 0, extra = 0): CostPos {
-  const mine = vars.filter((v) => v.projectId === p.id)
-  const approved = mine.filter((v) => v.status === 'approved').reduce((s, v) => s + v.value, 0)
-  const pending = mine.filter((v) => v.status === 'pending').reduce((s, v) => s + v.value, 0)
-  const unpriced = mine.filter((v) => v.status === 'unpriced' || v.status === 'withQS')
-  const varCost = mine.reduce((s, v) => s + v.cost, 0)
-  const revenue = p.contract + approved + pending
-  const forecast = p.forecastBase + varCost - plantSaving + extra
-  const marginValue = revenue - forecast
-  return {
-    revenue,
-    forecast,
-    margin: (marginValue / revenue) * 100,
-    marginValue,
-    unpricedCost: unpriced.reduce((s, v) => s + v.cost, 0),
-    unpricedCount: unpriced.length,
-    approved,
-    pending,
-    costToComplete: forecast - p.costToDate,
-  }
+export function flagReason(j: Job) {
+  const parts: string[] = []
+  if (j.daysVariance < 0) parts.push(`${Math.abs(j.daysVariance)} days behind`)
+  if (margin(j) < 8) parts.push(`margin ${margin(j).toFixed(1)}%`)
+  return parts.join(', ') || 'Programme and margin in line'
 }
 
-export interface Clash {
-  resourceId: string
-  day: number
-  bookings: Booking[]
+export function hireStats(h: HireItem) {
+  const daysOn = h.startedDaysAgo
+  const overdueDays = Math.max(0, h.startedDaysAgo - h.plannedDays)
+  const daily = h.weeklyRate / 7
+  const expectedOff = new Date(NOW)
+  expectedOff.setDate(expectedOff.getDate() - h.startedDaysAgo + h.plannedDays)
+  const started = new Date(NOW)
+  started.setDate(started.getDate() - h.startedDaysAgo)
+  return { daysOn, overdueDays, overdue: overdueDays > 0, costToDate: daily * daysOn, overdueCost: daily * overdueDays, expectedOff, started }
 }
 
-export function findClashes(bookings: Booking[], resources: Resource[]): Clash[] {
-  const map = new Map<string, Booking[]>()
-  for (const b of bookings) {
-    const r = resources.find((x) => x.id === b.resourceId)
-    if (!r || (r.kind === 'plant' && r.onHire === false)) continue
-    const k = `${b.resourceId}|${b.day}`
-    map.set(k, [...(map.get(k) ?? []), b])
-  }
-  const out: Clash[] = []
-  for (const [k, list] of map) {
-    const projects = new Set(list.map((b) => b.projectId))
-    if (projects.size > 1) {
-      const [resourceId, day] = k.split('|')
-      out.push({ resourceId, day: Number(day), bookings: list })
-    }
-  }
-  return out
+export const currencyOf = (h: HireItem) => jobById(h.jobId).currency
+
+/** Totals for a set of jobs, in euro. */
+export function portfolio(list: Job[] = jobs) {
+  const rev = list.reduce((s, j) => s + toEur(revenue(j), j.currency), 0)
+  const fc = list.reduce((s, j) => s + toEur(j.forecastFinalCost, j.currency), 0)
+  const contract = list.reduce((s, j) => s + toEur(j.contractValue, j.currency), 0)
+  const ctd = list.reduce((s, j) => s + toEur(j.costToDate, j.currency), 0)
+  return { revenue: rev, forecast: fc, contract, costToDate: ctd, margin: ((rev - fc) / rev) * 100, behind: list.filter((j) => j.daysVariance < 0) }
 }
 
-export const headcount = (p: Project) => p.onSite.reduce((s, o) => s + o.count, 0)
+export function hireOverdueTotal(items: HireItem[] = hireItems) {
+  const od = items.filter((h) => hireStats(h).overdue)
+  return { count: od.length, eur: od.reduce((s, h) => s + toEur(hireStats(h).overdueCost, currencyOf(h)), 0) }
+}

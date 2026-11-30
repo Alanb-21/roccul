@@ -1,252 +1,124 @@
 export type Currency = 'EUR' | 'GBP'
-export type Rag = 'green' | 'amber' | 'red'
 
-export type ProfileId = 'john' | 'ciara' | 'mark' | 'owen' | 'niamh' | 'declan'
+export type StageName =
+  | 'Strip-out'
+  | 'First fix M&E'
+  | 'Partitions'
+  | 'Ceilings'
+  | 'Second fix'
+  | 'Finishes'
+  | 'Snagging'
+  | 'Handover'
 
-export interface Profile {
-  id: ProfileId
-  name: string
-  first: string
-  initials: string
-  role: string
-  sites?: string[]
-  homeSite?: string
+export interface StagePlan {
+  name: StageName
+  /** Planned start and finish, in days from the job start. */
+  plannedStart: number
+  plannedEnd: number
+  /** Actual start in days from the job start, if started. */
+  actualStart?: number
+  /** Actual finish if complete, otherwise the current forecast finish. */
+  actualEnd?: number
+  complete: boolean
 }
 
-export interface Milestone {
-  name: string
-  week: number
-  done: boolean
+export interface DailyLog {
+  id: string
+  daysAgo: number
+  time: string
+  author: string
+  text: string
+  /** Note mentions a delay that the programme does not show yet. */
+  flagged?: boolean
 }
 
-export interface OnSite {
+export interface Subcontractor {
   company: string
   trade: string
-  count: number
+  onSite: number
 }
 
-export interface Planned {
-  id: string
-  text: string
-  done: boolean
+export interface TradeLine {
+  trade: string
+  budget: number
+  forecast: number
+  toDate: number
 }
 
-export interface Project {
+export interface Job {
   id: string
   name: string
-  area: string
-  city: string
+  location: string
   country: 'IE' | 'UK'
   currency: Currency
-  sector: string
-  scope: string
-  size: string
-  client: string
-  architect: string
-  pm: string
   siteManager: string
-  contractsManager: string
-  contract: number
-  budget: number
-  committed: number
+  qs: string
+  stage: StageName
+  /** Days ahead (+) or behind (-), best current knowledge. */
+  daysVariance: number
+  /** What the Procore programme itself shows. */
+  programmeVariance: number
+  /** Where daysVariance came from. */
+  varianceSource: 'programme' | 'daily log'
+  programmeUpdatedDaysAgo: number
+  lastLogHoursAgo: number
+  plUpdatedDaysAgo: number
+  contractValue: number
+  approvedVariations: number
   costToDate: number
-  forecastBase: number
-  committedThisWeek: number
-  weekNow: number
-  weekTotal: number
-  pct: number
-  rag: Rag
-  statusLine: string
-  daysBehind: number
-  marginHistory: number[]
-  milestones: Milestone[]
-  weather: { temp: number; cond: string; wind: number; rain: number; note?: string }
-  onSite: OnSite[]
-  planned: Planned[]
-  tone: [string, string]
-  handover: string
+  committedCost: number
+  forecastFinalCost: number
+  /** Forecast margin at the previous P&L, for trend. */
+  previousMargin: number
+  startedDaysAgo: number
+  programmeDays: number
+  stages: StagePlan[]
+  logs: DailyLog[]
+  subcontractors: Subcontractor[]
+  trades: TradeLine[]
 }
 
-export type VarStatus = 'approved' | 'pending' | 'unpriced' | 'withQS'
-
-export interface Variation {
+export interface HireItem {
   id: string
+  jobId: string
+  item: string
+  supplier: 'HSS Hire' | 'Speedy Hire' | 'Liffey Plant Hire'
   ref: string
-  projectId: string
+  startedDaysAgo: number
+  /** Planned hire length in days. Expected off-hire = start + this. */
+  plannedDays: number
+  weeklyRate: number
+}
+
+export type Role = 'director' | 'qs' | 'site'
+
+export interface Persona {
+  role: Role
+  name: string
   title: string
-  raisedBy: string
-  daysAgo: number
-  status: VarStatus
-  cost: number
-  value: number
-  note: string
-  instruction: string
+  initials: string
+  jobs?: string[]
 }
 
-export interface Photo {
-  caption: string
-  tone: number
-}
+export type AlertKind = 'behind' | 'stale-programme' | 'margin' | 'hire' | 'stale-pl'
 
-export interface DiaryEntry {
+export interface AlertItem {
   id: string
-  projectId: string
-  author: string
-  role: string
-  at: number
-  text: string
-  area: string
-  trade: string
-  photo?: Photo
-  photos?: number
-}
-
-export interface Rfi {
-  id: string
-  projectId: string
-  ref: string
+  kind: AlertKind
+  jobId: string
+  hoursAgo: number
   title: string
-  to: string
-  daysAgo: number
-  status: 'open' | 'answered' | 'overdue'
+  body: string
+  channel: 'Email' | 'Teams'
+  to: Role[]
 }
 
-export interface Snag {
+export interface AlertRule {
   id: string
-  projectId: string
-  ref: string
-  location: string
-  text: string
-  trade: string
-  assignee: string
-  status: 'open' | 'closed'
-  daysAgo: number
-}
-
-export interface Permit {
-  id: string
-  projectId: string
-  ref: string
-  type: string
-  area: string
-  issuedTo: string
-  expires: string
-  status: 'live' | 'expiring' | 'closed'
-}
-
-export interface Subbie {
-  id: string
+  kind: AlertKind
   name: string
-  trade: string
-  projects: string[]
-  rams: 'ok' | 'review' | 'expiring'
-  ramsNote: string
-  insurance: 'ok' | 'expiring' | 'expired'
-  insuranceNote: string
-  blocked: boolean
-  onSiteToday: number
-}
-
-export interface Toolbox {
-  id: string
-  projectId: string
-  topic: string
-  by: string
-  daysAgo: number
-  attendees: number
-}
-
-export interface NearMiss {
-  id: string
-  projectId: string
-  text: string
-  daysAgo: number
-  action: string
-  closed: boolean
-}
-
-export interface Nominee {
-  id: string
-  name: string
-  role: string
-  projectId: string
-  reason: string
-  votes: number
-}
-
-export interface Resource {
-  id: string
-  kind: 'crew' | 'plant'
-  name: string
-  short: string
-  detail: string
-  size?: number
-  rate?: number
-  currency?: Currency
-  idleDays?: number
-  onHire?: boolean
-  supplier?: string
-}
-
-export interface Booking {
-  id: string
-  resourceId: string
-  projectId: string
-  day: number
-}
-
-export interface Doc {
-  id: string
-  projectId: string
-  name: string
-  kind: 'Drawing' | 'RAMS' | 'Programme' | 'Spec' | 'Certificate' | 'Minutes' | 'O&M'
-  rev: string
-  daysAgo: number
-  by: string
-}
-
-export interface Valuation {
-  projectId: string
-  number: number
-  applied: number
-  certified: number
-  retention: number
-  due: string
-  status: 'draft' | 'submitted' | 'certified'
-}
-
-export type FeedKind =
-  | 'signin'
-  | 'photo'
-  | 'permit'
-  | 'delivery'
-  | 'toolbox'
-  | 'snag'
-  | 'rfi'
-  | 'variation'
-  | 'inspection'
-  | 'plant'
-  | 'cost'
-  | 'safety'
-
-export interface FeedItem {
-  id: string
-  projectId: string
-  kind: FeedKind
-  actor: string
-  text: string
-  at: number
-  photo?: Photo
-  fresh?: boolean
-}
-
-export interface Approval {
-  id: string
-  projectId: string
-  kind: 'Variation' | 'RAMS' | 'Overtime' | 'Plant hire' | 'Purchase order'
-  title: string
-  from: string
-  amount?: number
-  daysAgo: number
-  state: 'waiting' | 'approved' | 'rejected'
+  threshold: string
+  to: Role[]
+  channels: ('Email' | 'Teams')[]
+  enabled: boolean
 }

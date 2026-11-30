@@ -1,10 +1,12 @@
-# Roccul Live
+# Roccul: programme and commercials demo
 
-Front-end demo of Roccul's internal operations app. No backend: all data is in `src/data/seed.ts`, all state is in memory. Settings > Reset demo puts everything back.
+Front-end demo for Roccul Limited. Sample data only, no back end or live integrations.
+
+Screens: director overview, job pages (programme, commercial, hire, subcontractors), equipment hire watch, alerts, data sources, and a role switcher for Director, QS and Site manager.
 
     npm install
     npm run dev
 
 Then open http://localhost:5173
 
-Presenter keys: 1 to 7 jump to each walkthrough stop, H hides the Walkthrough pill, Cmd+K opens search.
+Sample data lives in `src/data`. Stack: Vite, React, TypeScript, Tailwind, shadcn/ui components, Recharts, Figtree.
